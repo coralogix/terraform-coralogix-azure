@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.0
+#### **eventhub**
+### 💡 Enhancements 💡
+- Bumped **eventhub** function package to v3.9.0
+- New optional **eventhub** variable `EventhubStartPosition` (`earliest` or `latest`, default `earliest`), matching the ARM template parameter added in EventHub v3.9.0. It sets where a partition with no checkpoint starts reading: `earliest` sends all events retained in the Event Hub (the existing behavior), `latest` sends only new events. Partitions with a checkpoint always resume from it. With `latest`, events can be skipped until each partition has its first checkpoint
+
 ## v3.0.0
 #### **eventhub**, **blobtootel**
 ### ⚠️ Breaking Change ⚠️

@@ -70,6 +70,16 @@ variable "EventhubConsumerGroup" {
   default     = "$Default"
 }
 
+variable "EventhubStartPosition" {
+  description = "Optional: Where to start reading a partition that has no checkpoint, e.g. on a new deployment: 'earliest' (default) sends all events retained in the Event Hub, 'latest' sends only new events. Partitions with a checkpoint always resume from it. With 'latest', events can be skipped until each partition has its first checkpoint."
+  type        = string
+  default     = "earliest"
+  validation {
+    condition     = contains(["earliest", "latest"], var.EventhubStartPosition)
+    error_message = "EventhubStartPosition must be one of: earliest, latest."
+  }
+}
+
 variable "FunctionAppName" {
   description = "Optional: Custom name for the Azure Function. If not provided, a name will be auto-generated."
   type        = string
