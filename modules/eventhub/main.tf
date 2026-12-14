@@ -13,7 +13,7 @@ locals {
   }
   sku = var.FunctionAppServicePlanType == "Consumption" ? "Y1" : "EP1"
   # Function App Source code - https://github.com/coralogix/coralogix-azure-serverless/tree/master/EventHub
-  package_uri = "https://github.com/coralogix/coralogix-azure-serverless/releases/download/EventHub-v3.8.6/EventHub-FunctionApp.zip"
+  package_uri = "https://github.com/coralogix/coralogix-azure-serverless/releases/download/EventHub-v3.9.0/EventHub-FunctionApp.zip"
 }
 
 resource "random_string" "this" {
@@ -116,6 +116,8 @@ resource "azurerm_linux_function_app" "eventhub-function" {
     INCLUDE_METADATA               = tostring(var.IncludeMetadata)
     OTEL_LOG_LEVEL                 = var.OtelLogLevel
     MAX_IN_FLIGHT_EXPORTS          = tostring(var.MaxInFlightExports)
+    # Where a partition with no checkpoint starts reading. Partitions with a checkpoint always resume from it.
+    AzureFunctionsJobHost__extensions__eventHubs__initialOffsetOptions__type = var.EventhubStartPosition == "latest" ? "fromEnd" : "fromStart"
   }
 
   # WEBSITE_RUN_FROM_PACKAGE is applied after creation by azapi_update_resource.eventhub-package-uri

@@ -45,6 +45,7 @@ module "eventhub" {
   EventhubNamespace = < Name of Eventhub Namespace >
   EventhubResourceGroupName = < Name of Eventhub ResourceGroup >
   EventhubConsumerGroup = "$Default"
+  EventhubStartPosition = "earliest" # Optional: Where a partition with no checkpoint starts reading (earliest, latest)
   FunctionAppName = ""  # Optional: Custom function app name (auto-generated if not provided)
   NewlinePattern = ""   # Optional: Regex to split multi-line logs (e.g., "\\n")
   BlockingPattern = ""  # Optional: Regex to filter/block logs (e.g., "\\[DEBUG\\]")
@@ -85,6 +86,7 @@ module "eventhub" {
 | <a name="input_EventhubNamespace"></a> [EventhubNamespace](#input\_EventhubNamespace) | The name of the EventHub Namespace | `string` | n/a | yes |
 | <a name="input_EventhubResourceGroupName"></a> [EventhubResourceGroupName](#input\_EventhubResourceGroupName) | The name of the resource group that the eventhub belong to | `string` | n/a | yes |
 | <a name="input_EventhubConsumerGroup"></a> [EventhubConsumerGroup](#input\_EventhubConsumerGroup) | The name of the EventHub Consumer Group | `string` | `$Default` | no |
+| <a name="input_EventhubStartPosition"></a> [EventhubStartPosition](#input\_EventhubStartPosition) | Optional: Where to start reading a partition that has no checkpoint: `earliest` sends all events retained in the Event Hub, `latest` sends only new events. Partitions with a checkpoint always resume from it. See [Start Position](#start-position). | `string` | `"earliest"` | no |
 | <a name="input_FunctionAppName"></a> [FunctionAppName](#input\_FunctionAppName) | Optional: Custom name for the Azure Function. If not provided, defaults to `coralogix-eventhub-func-{uniqueId}` | `string` | `""` (auto-generated) | no |
 | <a name="input_NewlinePattern"></a> [NewlinePattern](#input\_NewlinePattern) | Optional: Regex pattern to split multi-line text logs into separate entries. Example: `\\n` | `string` | `""` | no |
 | <a name="input_BlockingPattern"></a> [BlockingPattern](#input\_BlockingPattern) | Optional: Regex pattern to filter/block logs. Logs matching this pattern will not be sent to Coralogix. Example: `\\[DEBUG\\]` | `string` | `""` | no |
@@ -93,6 +95,19 @@ module "eventhub" {
 | <a name="input_IncludeMetadata"></a> [IncludeMetadata](#input\_IncludeMetadata) | Optional: When true, attaches additional OTel attributes per log record: `threadId`, `message.index`, `azure.subscription_id`, `azure.resource_group`, `azure.provider`. `function.name` is always included. | `bool` | `false` | no |
 | <a name="input_OtelLogLevel"></a> [OtelLogLevel](#input\_OtelLogLevel) | Optional: Level of OpenTelemetry diagnostic messages written to the function logs: `none`, `error`, `warn`, `info`, `debug` or `verbose`. The default includes warnings for records Coralogix rejects in a partial-success response. Failed exports are always logged as errors. | `string` | `"warn"` | no |
 | <a name="input_MaxInFlightExports"></a> [MaxInFlightExports](#input\_MaxInFlightExports) | Optional: Maximum number of export requests to Coralogix in flight at once, per Node worker process (1-1024). The default keeps memory within the Consumption plan limit; raise it only with enough memory (e.g. Premium) and after load testing. | `number` | `64` | no |
+
+## Start Position
+
+The function stores its read position for each partition (a checkpoint) in the storage account given in `FunctionStorageAccountName`. A partition with a checkpoint always resumes from it, so `EventhubStartPosition` only applies to a partition that has none yet. That is the case when the function uses a storage account it has not used before, or a different consumer group.
+
+| Value | Behavior | Use when |
+|-------|----------|----------|
+| `earliest` (default) | Sends every event still retained in the Event Hub | You want the existing backlog in Coralogix |
+| `latest` | Sends only events that arrive after the function starts | The events were already sent, for example by a deployment you are replacing |
+
+> **Note:** With `latest`, events can be skipped until a partition receives its first event and has a checkpoint. This can take some time on a partition with little traffic.
+
+To replace an existing deployment without resending its events, keep the same `FunctionStorageAccountName` and consumer group. If the new deployment must use a different storage account, deploy it with `latest` and remove the old deployment only after the new one has a checkpoint for every partition. Events that arrive in between are sent twice. For more detail, see [Start Position and Redeploying](https://github.com/coralogix/coralogix-azure-serverless/tree/master/EventHub#start-position-and-redeploying).
 
 ## Dynamic Application and Subsystem Names
 
